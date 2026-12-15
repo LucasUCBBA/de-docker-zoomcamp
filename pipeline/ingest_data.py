@@ -1,8 +1,9 @@
 #!/usr/bin/env python
 # coding: utf-8
 
+import click
 import pandas as pd
-from sqlalchemy import create_engine
+from sqlalchemy import URL, create_engine
 from tqdm.auto import tqdm
 
 
@@ -31,24 +32,41 @@ parse_dates = [
 ]
 
 
-def run():
-
-    pg_user= 'root'
-    pg_pass = 'root'
-    pg_host = 'localhost'
-    pg_port = '5432'
-    pg_db = 'ny_taxi'
-
-    year=2021
-    month=1
-    table_name = 'yellow_taxi_data'
-
-    chunk_size=100000
+@click.command()
+@click.option("--pg-user", default="root", show_default=True)
+@click.option("--pg-pass", default="root", show_default=True)
+@click.option("--pg-host", default="localhost", show_default=True)
+@click.option("--pg-port", type=int, default=5432, show_default=True)
+@click.option("--pg-db", default="ny_taxi", show_default=True)
+@click.option("--year", type=int, default=2021, show_default=True)
+@click.option("--month", type=click.IntRange(1, 12), default=1, show_default=True)
+@click.option("--table-name", default="yellow_taxi_data", show_default=True)
+@click.option("--chunk-size", type=click.IntRange(min=1), default=100000, show_default=True)
+def run(
+    pg_user: str,
+    pg_pass: str,
+    pg_host: str,
+    pg_port: int,
+    pg_db: str,
+    year: int,
+    month: int,
+    table_name: str,
+    chunk_size: int,
+) -> None:
 
     prefix = 'https://github.com/DataTalksClub/nyc-tlc-data/releases/download/yellow'
     url = f'{prefix}/yellow_tripdata_{year}-{month:02d}.csv.gz'
 
-    engine = create_engine('postgresql+psycopg://root:root@localhost:5432/ny_taxi')
+    engine = create_engine(
+        URL.create(
+            "postgresql+psycopg",
+            username=pg_user,
+            password=pg_pass,
+            host=pg_host,
+            port=pg_port,
+            database=pg_db,
+        )
+    )
 
     df_iter = pd.read_csv(
         url,
